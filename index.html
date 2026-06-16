@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rede de Acolhimento — TRF6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fraunces:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --verde:     #1A4A2E;
+    --verde-esc: #0D2E1A;
+    --verde-cl:  #E8F5EE;
+    --ouro:      #C9A84C;
+    --branco:    #FAFAFA;
+    --cinza-cl:  #F4F4F2;
+    --cinza-md:  #D1CEC8;
+    --texto:     #1C1C1A;
+    --texto-sub: #6B6860;
+    --radius:    12px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--branco);
+    color: var(--texto);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── HEADER ─────────────────────────────────────────────── */
+  header {
+    background: var(--verde-esc);
+    padding: 28px 24px 24px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 12px rgba(0,0,0,.3);
+  }
+  header .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--ouro);
+    margin-bottom: 6px;
+  }
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(18px, 4vw, 26px);
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.2;
+  }
+  header p {
+    font-size: 13px;
+    color: rgba(255,255,255,.55);
+    margin-top: 6px;
+  }
+
+  /* ── NAV PILLS ──────────────────────────────────────────── */
+  .nav-pills {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 24px;
+    background: var(--verde);
+    flex-wrap: wrap;
+  }
+  .nav-pills a {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,.75);
+    text-decoration: none;
+    padding: 7px 18px;
+    border-radius: 99px;
+    border: 1.5px solid rgba(255,255,255,.2);
+    transition: all .2s;
+  }
+  .nav-pills a:hover, .nav-pills a.active {
+    background: var(--ouro);
+    color: var(--verde-esc);
+    border-color: var(--ouro);
+  }
+
+  /* ── SEÇÕES ─────────────────────────────────────────────── */
+  section {
+    padding: 40px 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  section + section { padding-top: 0; }
+
+  .sec-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--verde);
+    margin-bottom: 6px;
+  }
+  .sec-sub {
+    font-size: 13px;
+    color: var(--texto-sub);
+    margin-bottom: 24px;
+  }
+  .divider {
+    height: 2px;
+    background: linear-gradient(to right, var(--ouro), transparent);
+    margin-bottom: 28px;
+    border-radius: 2px;
+  }
+
+  /* ── CARDS DE CONTATO ───────────────────────────────────── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: #fff;
+    border: 1.5px solid var(--cinza-md);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: box-shadow .2s, transform .2s;
+  }
+  .card:hover {
+    box-shadow: 0 8px 28px rgba(26,74,46,.12);
+    transform: translateY(-2px);
+  }
+  .card-header {
+    background: var(--verde);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .card-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--ouro);
+    color: var(--verde-esc);
+    font-weight: 700;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-inst {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.3;
+  }
+  .card-body { padding: 16px 18px; }
+  .card-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+  .card-row:last-child { margin-bottom: 0; }
+  .card-icon {
+    font-size: 15px;
+    min-width: 20px;
+    margin-top: 1px;
+  }
+  .card-label {
+    font-weight: 600;
+    color: var(--texto-sub);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .card-val { color: var(--texto); line-height: 1.4; }
+  .card-val a {
+    color: var(--verde);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .card-val a:hover { text-decoration: underline; }
+
+  .btn-maps {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 8px 16px;
+    background: var(--verde-cl);
+    color: var(--verde);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .2s;
+    border: 1.5px solid rgba(26,74,46,.15);
+  }
+  .btn-maps:hover { background: #d0eadb; }
+  .btn-maps-disabled {
+    background: var(--cinza-cl);
+    color: var(--texto-sub);
+    cursor: default;
+    border-color: var(--cinza-md);
+  }
+  .btn-maps-disabled:hover { background: var(--cinza-cl); }
+
+  /* ── MAPA ───────────────────────────────────────────────── */
+  #mapa-section { padding-top: 40px; }
+  #map {
+    width: 100%;
+    height: 520px;
+    border-radius: var(--radius);
+    border: 2px solid var(--cinza-md);
+    box-shadow: 0 4px 20px rgba(0,0,0,.08);
+  }
+  .leaflet-popup-content-wrapper {
+    border-radius: 10px !important;
+    border-left: 4px solid var(--verde) !important;
+    font-family: 'Inter', sans-serif !important;
+  }
+  .popup-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--verde);
+    margin-bottom: 4px;
+  }
+  .popup-sub { font-size: 12px; color: #555; margin-bottom: 8px; }
+  .popup-link {
+    font-size: 12px;
+    color: var(--verde);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .popup-link:hover { text-decoration: underline; }
+
+  /* ── NOTA PENDENTES ─────────────────────────────────────── */
+  .nota-pendentes {
+    background: #FFF9EC;
+    border: 1.5px solid #E8C96A;
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #7A5C10;
+    margin-top: 18px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  /* ── FOOTER ─────────────────────────────────────────────── */
+  footer {
+    background: var(--verde-esc);
+    text-align: center;
+    padding: 28px 24px;
+    margin-top: 40px;
+  }
+  footer p { font-size: 12px; color: rgba(255,255,255,.45); line-height: 1.8; }
+  footer strong { color: var(--ouro); font-weight: 600; }
+
+  /* ── RESPONSIVO ─────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .cards-grid { grid-template-columns: 1fr; }
+    #map { height: 380px; }
+    section { padding: 28px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Tribunal Regional Federal da 6ª Região</div>
+  <h1>Rede de Acolhimento<br>Instituto Darcy Ribeiro</h1>
+  <p>Central de Acolhimento a Pessoas em Situação de Vulnerabilidade Social</p>
+</header>
+
+<div class="nav-pills">
+  <a href="#contatos" class="active">📋 Contatos</a>
+  <a href="#mapa-section">🗺️ Mapa Interativo</a>
+</div>
+
+<!-- ── CONTATOS ─────────────────────────────────────────────── -->
+<section id="contatos">
+  <h2 class="sec-title">Unidades e Contatos</h2>
+  <p class="sec-sub">Toque no botão azul para abrir o endereço direto no Maps.</p>
+  <div class="divider"></div>
+
+  <div class="cards-grid">
+
+    <!-- 1 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">1</div>
+        <div class="card-inst">Instituto Darcy Ribeiro<br>UAI Residências Inclusivas I, II e III</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Diretor</span><span class="card-val">José Geraldo</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📍</span>
+          <div>
+            <span class="card-label">Endereços</span>
+            <span class="card-val">
+              Rua Rio Negro, 569 — Prado<br>
+              Rua Aristóteles Caldeira, 379 — Prado<br>
+              Rua Cel. Joaquim dos Santos, 605 — Céu Azul
+            </span>
+          </div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:riinstitutodarcyribeiro@gmail.com">riinstitutodarcyribeiro@gmail.com</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefone</span><span class="card-val"><a href="tel:+5531924428744">(31) 92442874</a></span></div>
+        </div>
+        <a class="btn-maps" href="https://maps.google.com/?q=Rua+Rio+Negro,+569+Prado+Belo+Horizonte" target="_blank">📍 Ver no Maps</a>
+      </div>
+    </div>
+
+    <!-- 2 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">2</div>
+        <div class="card-inst">Casa LGBT Sissy Kelly</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Coordenadora</span><span class="card-val">Daisy Aparecida</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:casalgbtbh@gmail.com">casalgbtbh@gmail.com</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefone</span><span class="card-val"><a href="tel:+553130908365">(31) 3090-8365</a></span></div>
+        </div>
+        <a class="btn-maps btn-maps-disabled" href="#">📍 Endereço não informado</a>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">3</div>
+        <div class="card-inst">Hospedagem Social II</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Coordenação</span><span class="card-val">Bárbara</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📍</span>
+          <div><span class="card-label">Endereço</span><span class="card-val">Av. Flávio dos Santos, 372 — Floresta, BH</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:hospedagemsocialfloresta@gmail.com">hospedagemsocialfloresta@gmail.com</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefone</span><span class="card-val"><a href="tel:+553135863159">(31) 3586-3159</a></span></div>
+        </div>
+        <a class="btn-maps" href="https://maps.google.com/?q=Av.+Flávio+dos+Santos,+372+Floresta+Belo+Horizonte" target="_blank">📍 Ver no Maps</a>
+      </div>
+    </div>
+
+    <!-- 4 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">4</div>
+        <div class="card-inst">Casa de Passagem Contagem</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Coordenadora</span><span class="card-val">Ellen Oliveira</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📍</span>
+          <div><span class="card-label">Endereço</span><span class="card-val">Av. Dr. Antônio Chagas Diniz, 1500 — Cidade Industrial, Contagem</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:cpcontagem@gmail.com">cpcontagem@gmail.com</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefone</span><span class="card-val"><a href="tel:+553132205673">(31) 3220-5673</a></span></div>
+        </div>
+        <a class="btn-maps" href="https://maps.google.com/?q=Av.+Dr.+Antônio+Chagas+Diniz,+1500+Contagem+MG" target="_blank">📍 Ver no Maps</a>
+      </div>
+    </div>
+
+    <!-- 5 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">5</div>
+        <div class="card-inst">Albergue Tia Branca</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Coordenadora</span><span class="card-val">Kamila Aguilar</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:alberguemasculino@pbh.gov.br">alberguemasculino@pbh.gov.br</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefones</span><span class="card-val"><a href="tel:+553133421958">(31) 3342-1958</a> / <a href="tel:+553134225136">(31) 3422-5136</a></span></div>
+        </div>
+        <a class="btn-maps btn-maps-disabled" href="#">📍 Endereço não informado</a>
+      </div>
+    </div>
+
+    <!-- 6 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">6</div>
+        <div class="card-inst">Abrigo Reviver</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">📍</span>
+          <div><span class="card-label">Endereço</span><span class="card-val">Av. Amazonas, 5801 — Gameleira, BH</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mails</span><span class="card-val"><a href="mailto:republicareviver@pbh.gov.br">republicareviver@pbh.gov.br</a><br><a href="mailto:educadoreviver@pbh.gov.br">educadoreviver@pbh.gov.br</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefones</span><span class="card-val"><a href="tel:+553137855700">(31) 3785-5700</a> / <a href="tel:+5531971161177">(31) 97116-1177</a></span></div>
+        </div>
+        <a class="btn-maps" href="https://maps.google.com/?q=Av.+Amazonas,+5801+Gameleira+Belo+Horizonte" target="_blank">📍 Ver no Maps</a>
+      </div>
+    </div>
+
+    <!-- 7 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">7</div>
+        <div class="card-inst">UAAM — Atendimento ao Migrante (Atendimento)</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Coordenadora</span><span class="card-val">Letícia Pereira Costa</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:atendimentomigrantebh@gmail.com">atendimentomigrantebh@gmail.com</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefones</span><span class="card-val"><a href="tel:+5531999447552">(31) 99944-7552</a><br><a href="tel:+553135681065">(31) 3568-1065</a> / <a href="tel:+553135681053">(31) 3568-1053</a></span></div>
+        </div>
+        <a class="btn-maps btn-maps-disabled" href="#">📍 Endereço não informado</a>
+      </div>
+    </div>
+
+    <!-- 8 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">8</div>
+        <div class="card-inst">UAAM — Atendimento ao Migrante (Acolhimento)</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Coordenadora</span><span class="card-val">Raquel Jannuzzi</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:migrantebh.ipshdr@gmail.com">migrantebh.ipshdr@gmail.com</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefones</span><span class="card-val"><a href="tel:+5531998879144">(31) 99887-9144</a><br><a href="tel:+553135681065">(31) 3568-1065</a> / <a href="tel:+553135681053">(31) 3568-1053</a></span></div>
+        </div>
+        <a class="btn-maps btn-maps-disabled" href="#">📍 Endereço não informado</a>
+      </div>
+    </div>
+
+    <!-- 9 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">9</div>
+        <div class="card-inst">Abrigo Anita Gomes dos Santos I</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Coordenadora</span><span class="card-val">Denise</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:abrigoanita1@gmail.com">abrigoanita1@gmail.com</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefone</span><span class="card-val"><a href="tel:+553131365390">(31) 3136-5390</a></span></div>
+        </div>
+        <a class="btn-maps btn-maps-disabled" href="#">📍 Endereço não informado</a>
+      </div>
+    </div>
+
+    <!-- 10 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">10</div>
+        <div class="card-inst">Hospedagem Social IV (Timbiras)</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Coordenadora</span><span class="card-val">Grasiele</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:hospedagemsocialtimbiras@gmail.com">hospedagemsocialtimbiras@gmail.com</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefones</span><span class="card-val"><a href="tel:+553136548057">(31) 3654-8057</a> / <a href="tel:+553136544907">(31) 3654-4907</a><br><a href="tel:+5531982504739">(31) 98250-4739</a></span></div>
+        </div>
+        <a class="btn-maps btn-maps-disabled" href="#">📍 Endereço não informado</a>
+      </div>
+    </div>
+
+    <!-- 11 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">11</div>
+        <div class="card-inst">Abrigo Fábio Alves dos Santos</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">👤</span>
+          <div><span class="card-label">Coordenadora</span><span class="card-val">Renata Diogo</span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:abrigocarlosprates@pbh.gov.br">abrigocarlosprates@pbh.gov.br</a></span></div>
+        </div>
+        <div class="card-row">
+          <span class="card-icon">📞</span>
+          <div><span class="card-label">Telefone</span><span class="card-val"><a href="tel:+5531988722075">(31) 98872-2075</a></span></div>
+        </div>
+        <a class="btn-maps btn-maps-disabled" href="#">📍 Endereço não informado</a>
+      </div>
+    </div>
+
+    <!-- 12 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">12</div>
+        <div class="card-inst">IPSH — Diretoria</div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-icon">✉️</span>
+          <div><span class="card-label">E-mail</span><span class="card-val"><a href="mailto:ipshdiretoria@gmail.com">ipshdiretoria@gmail.com</a></span></div>
+        </div>
+        <a class="btn-maps btn-maps-disabled" href="#">📍 Endereço não informado</a>
+      </div>
+    </div>
+
+  </div><!-- /cards-grid -->
+
+  <div class="nota-pendentes">
+    <span>⚠️</span>
+    <span>Alguns endereços ainda não foram informados. Quando disponíveis, os botões de localização serão ativados.</span>
+  </div>
+</section>
+
+<!-- ── MAPA INTERATIVO ──────────────────────────────────────── -->
+<section id="mapa-section">
+  <h2 class="sec-title">Mapa Interativo</h2>
+  <p class="sec-sub">Toque em cada marcador para ver o nome e abrir no Maps.</p>
+  <div class="divider"></div>
+  <div id="map"></div>
+</section>
+
+<footer>
+  <p>
+    <strong>Central de Acolhimento a Pessoas em Situação de Vulnerabilidade Social</strong><br>
+    Tribunal Regional Federal da 6ª Região · Instituto Darcy Ribeiro<br>
+    Rua Santos Barreto, 181, 1º andar — Santo Agostinho, Belo Horizonte/MG<br>
+    Segunda a Sexta · 12h às 18h · (31) 3501-1835 · acolhimento@trf6.jus.br
+  </p>
+</footer>
+
+<script>
+  // mapa Leaflet com OpenStreetMap (gratuito, sem chave de API)
+  const map = L.map('map').setView([-19.93, -43.97], 12);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 18
+  }).addTo(map);
+
+  const verde = '#1A4A2E';
+
+  function makeIcon(num, color) {
+    return L.divIcon({
+      className: '',
+      html: `<div style="
+        width:34px;height:34px;border-radius:50% 50% 50% 0;
+        background:${color};border:3px solid #fff;
+        transform:rotate(-45deg);
+        box-shadow:0 2px 8px rgba(0,0,0,.3);
+        display:flex;align-items:center;justify-content:center;">
+        <span style="transform:rotate(45deg);color:#fff;font-weight:700;font-size:13px;font-family:Inter,sans-serif;">${num}</span>
+      </div>`,
+      iconSize: [34, 34],
+      iconAnchor: [17, 34],
+      popupAnchor: [0, -36]
+    });
+  }
+
+  const locais = [
+    { num:1, lat:-19.9300, lon:-43.9657, nome:'UAI Residência Inclusiva I', bairro:'Prado, BH', maps:'https://maps.google.com/?q=Rua+Rio+Negro,+569+Prado+Belo+Horizonte', cor:'#2E8A5A' },
+    { num:2, lat:-19.9302, lon:-43.9663, nome:'UAI Residência Inclusiva II', bairro:'Prado, BH', maps:'https://maps.google.com/?q=Rua+Aristóteles+Caldeira,+379+Prado+Belo+Horizonte', cor:'#2E8A5A' },
+    { num:3, lat:-19.8195, lon:-43.9992, nome:'UAI Residência Inclusiva III', bairro:'Céu Azul, BH', maps:'https://maps.google.com/?q=Rua+Coronel+Joaquim+dos+Santos,+605+Céu+Azul+Belo+Horizonte', cor:'#9B3FC8' },
+    { num:4, lat:-19.9135, lon:-43.9250, nome:'Hospedagem Social II', bairro:'Floresta, BH', maps:'https://maps.google.com/?q=Av.+Flávio+dos+Santos,+372+Floresta+Belo+Horizonte', cor:'#DC3C3C' },
+    { num:5, lat:-19.9317, lon:-43.9850, nome:'Abrigo Reviver', bairro:'Gameleira, BH', maps:'https://maps.google.com/?q=Av.+Amazonas,+5801+Gameleira+Belo+Horizonte', cor:'#3C78DC' },
+    { num:6, lat:-19.9568, lon:-44.0239, nome:'Casa de Passagem Contagem', bairro:'Cidade Industrial, Contagem', maps:'https://maps.google.com/?q=Av.+Dr.+Antônio+Chagas+Diniz,+1500+Contagem+MG', cor:'#DC8C1E' },
+  ];
+
+  locais.forEach(l => {
+    L.marker([l.lat, l.lon], { icon: makeIcon(l.num, l.cor) })
+      .addTo(map)
+      .bindPopup(`
+        <div class="popup-title">${l.nome}</div>
+        <div class="popup-sub">📍 ${l.bairro}</div>
+        <a class="popup-link" href="${l.maps}" target="_blank">🗺️ Abrir no Google Maps →</a>
+      `);
+  });
+
+  // nav pills active
+  const sections = document.querySelectorAll('section[id]');
+  const pills = document.querySelectorAll('.nav-pills a');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(s => {
+      if (window.scrollY >= s.offsetTop - 120) current = s.id;
+    });
+    pills.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  });
+</script>
+</body>
+</html>
